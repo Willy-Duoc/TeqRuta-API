@@ -832,6 +832,7 @@ motivo**. Ejecuta `make test` dentro de WSL para obtener las 41 aprobadas.
 Proyecto de **Desarrollo de Aplicaciones Móviles (DSY1105)**, Escuela de Informática y
 Telecomunicaciones, Duoc UC, para TEQMED SpA.
 
-Williams Contreras, Hans Morales, Martina Norambuena.
+**Integrantes:** Williams Contreras, Hans Morales y Martina Norambuena.
 
-Uso académico y demostrativo; no está integrado al ERP contable de TEQMED SpA.
+**Uso académico y demostrativo. 
+No está integrado al ERP contable de TEQMED SpA.**
