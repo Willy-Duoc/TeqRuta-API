@@ -36,6 +36,19 @@ git clone https://github.com/Willy-Duoc/TeqRuta-API.git
 git clone https://github.com/hanspwd/TeqRuta.git
 ```
 
+En este escritorio la estructura efectiva es:
+
+```text
+Caso Semestral/
+├── API Flask/
+│   ├── TeqRuta-API/   # esta copia, reemplazada al HEAD 508984d
+│   └── TeqRuta/       # copia local de la app (puede ser anterior a ec5bf11)
+└── TeqRuta/           # otra copia de la app
+```
+
+Si quieres probar exactamente el estado remoto de la app, actualiza o clona
+`https://github.com/hanspwd/TeqRuta.git` y apunta `TEQRUTA_APP_DIR` a esa carpeta.
+
 ### 1.2 Preparar la API
 
 Requisitos: **Python 3.10+**, `make`, `curl`, `tar`/`unzip` y una cuenta gratuita de
@@ -115,6 +128,33 @@ make detener
 ```
 
 Cierra Ngrok y el Flask iniciado por el script. No borra la base de datos ni el `.env`.
+
+### 1.6 Ejecución desde Windows (WSL recomendado)
+
+El Makefile y `scripts/tunel.py` son POSIX; desde Windows nativo usa WSL. Sustituye
+`<usuario>` por tu usuario y ajusta la ruta si cambió:
+
+```bash
+cd "/mnt/c/Users/<usuario>/Desktop/DUOC UC/Semestre 4/Aplicaciones moviles/Caso Semestral/API Flask/TeqRuta-API"
+make setup
+NGROK_AUTHTOKEN=tu_token_real make publicar
+make smoke
+make estado
+
+cd ../TeqRuta                       # o: TEQRUTA_APP_DIR=/ruta/a/TeqRuta make publicar
+./gradlew :app:printApiBaseUrl
+./gradlew :app:installDebug
+```
+
+Si la app está en `Caso Semestral/TeqRuta` (carpeta hermana de `API Flask`), usa:
+
+```bash
+TEQRUTA_APP_DIR="/mnt/c/Users/<usuario>/Desktop/DUOC UC/Semestre 4/Aplicaciones moviles/Caso Semestral/TeqRuta" make publicar
+```
+
+En PowerShell sin WSL, levanta Flask y Ngrok por separado y define
+`$env:TEQRUTA_API_BASE_URL` con la URL HTTPS antes de ejecutar
+`.\gradlew.bat :app:installDebug`. No ejecutes `make` directamente en PowerShell.
 
 ---
 
@@ -259,6 +299,11 @@ subas al repositorio.
 | `NGROK_AUTHTOKEN` | vacío | Token de Ngrok (obligatorio para publicar) |
 | `NGROK_DOMAIN` | vacío | Dominio estático de Ngrok (recomendado) |
 | `TEQRUTA_APP_DIR` | `../TeqRuta` | Ruta del proyecto Android |
+| `APP_ENV` | `development` | Entorno de la app (`development`, `testing`, `production`); en producción refuerza secretos y cookies. |
+| `AUTO_CREATE_DB` | `true` | Crea tablas automáticamente al arrancar; usar `false` si gestionas migraciones aparte. |
+| `SESSION_COOKIE_SECURE` | `false` | Cookies del panel `/admin` solo por HTTPS; poner `true` en producción. |
+| `MAX_CONTENT_LENGTH_MB` | `16` | Límite del cuerpo de peticiones JSON. |
+| `SENTRY_DSN` / `SENTRY_*` | vacío | Registro de errores opcional; sin DSN no se inicializa Sentry. |
 | `FUEL_PRICE_URL` | AhorraHogar/CNE | Fuente de precios de combustible |
 | `FUEL_REGION_CODE` | `8` | Región (8 = Biobío) |
 | `FUEL_PRICE_CACHE_HOURS` | `24` | Refresco máximo de tarifa |
@@ -380,6 +425,12 @@ La prueba instrumentada contra el túnel se describe en el
 3. `POST /api/viajes/sync` envía el lote con `tecnicoEmail` y `vehiculoPatente`.
 4. El servidor inserta nuevos, ignora duplicados por UUID y rechaza inválidos.
 5. La app marca como sincronizados solo los UUID aceptados.
+
+> **Nota sobre la app:** en el HEAD remoto (`ec5bf11`) la firma release, Sentry y CI son
+> novedades del cliente, no de la API. No se agregaron llamadas a reportes ni a
+> aprobación: la pantalla de jefatura solo cambia el estado local en Room. Para que el
+> cambio quede en el servidor, usa el panel `/admin` o el endpoint
+> `PATCH /api/viajes/<uuid>/aprobacion`.
 
 ---
 
@@ -732,6 +783,12 @@ Cobertura:
 Las pruebas unitarias usan SQLite en memoria y no dependen de Internet. El smoke usa
 HTTP real y elimina el viaje de prueba al terminar.
 
+**Nota Windows:** en Windows nativo, `tests/test_env_setup.py::test_crear_env_genera_secretos_y_copia_token`
+puede fallar con `assert 438 == 384`. `chmod(0o600)` no aplica permisos POSIX en NTFS,
+por lo que el archivo queda con `0o666`. Es una limitación ambiental, no un error de la
+API; la verificación local en Windows dio **40 pruebas aprobadas y 1 fallida por este
+motivo**. Ejecuta `make test` dentro de WSL para obtener las 41 aprobadas.
+
 ---
 
 ## 17. Producción: checklist
@@ -764,6 +821,7 @@ HTTP real y elimina el viaje de prueba al terminar.
 | Cambia la URL al reiniciar | Configura `NGROK_DOMAIN` estático y recompila una vez. |
 | `make: command not found` | Instala `make` o ejecuta `python scripts/tunel.py ...` directamente. |
 | Windows nativo falla | Usa WSL; el orquestador y el Makefile son POSIX. |
+| Falla `test_crear_env_genera_secretos_y_copia_token` | `chmod(0o600)` no aplica en NTFS (`438` vs `384`); es ambiental. Ejecuta `make test` en WSL. |
 | Quiero reiniciar datos demo | Detén la API y borra `instance/teqruta.db`. |
 | App no encuentra el proyecto Android | `TEQRUTA_APP_DIR=/ruta/TeqRuta make publicar`. |
 
@@ -774,7 +832,6 @@ HTTP real y elimina el viaje de prueba al terminar.
 Proyecto de **Desarrollo de Aplicaciones Móviles (DSY1105)**, Escuela de Informática y
 Telecomunicaciones, Duoc UC, para TEQMED SpA.
 
-**Integrantes API:** Williams Contreras.  
-**App Android:** Hans Morales, Martina Norambuena, Williams Contreras.
+Williams Contreras, Hans Morales, Martina Norambuena.
 
 Uso académico y demostrativo; no está integrado al ERP contable de TEQMED SpA.
